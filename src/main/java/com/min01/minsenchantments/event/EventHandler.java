@@ -1,7 +1,9 @@
 package com.min01.minsenchantments.event;
 
 import com.min01.minsenchantments.MinsEnchantments;
+import com.min01.minsenchantments.api.IMEnchantment;
 import com.min01.minsenchantments.item.MEItems;
+import com.min01.minsenchantments.util.MEUtil;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
@@ -14,6 +16,7 @@ import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.registries.ForgeRegistries;
 
 @Mod.EventBusSubscriber(modid = MinsEnchantments.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class EventHandler 
@@ -23,7 +26,14 @@ public class EventHandler
 	{
 		event.enqueueWork(() -> 
 		{
-			
+			ForgeRegistries.ENCHANTMENTS.getValues().forEach(t ->
+			{
+				if(!(t instanceof IMEnchantment enchantment))
+				{
+					return;
+				}
+				MEUtil.MENCHANTMENTS.add(enchantment);
+			});
 		});
 	}
 	

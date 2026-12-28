@@ -53,7 +53,7 @@ public class BarrierBlessment extends MEnchantment
 				List<Projectile> list = living.level.getEntitiesOfClass(Projectile.class, living.getBoundingBox().inflate(level * MEConfig.barrierRadiusPerLevel.get()), t -> this.canPush(t, living));
 				list.forEach(t -> 
 				{
-					Vec3 motion = MEUtil.getVelocityTowards(living.position(), t.position(), level * MEConfig.barrierPowerPerLevel.get().floatValue());
+					Vec3 motion = MEUtil.getVectorToward(living.position(), t.position(), level * MEConfig.barrierPowerPerLevel.get().floatValue());
 					t.setDeltaMovement(motion);
 				});
 			}

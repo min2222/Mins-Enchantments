@@ -1,32 +1,30 @@
 package com.min01.minsenchantments.capabilities;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import java.util.HashSet;
+import java.util.Set;
 
 import com.min01.minsenchantments.api.EnchantmentData;
 import com.min01.minsenchantments.network.MENetwork;
-import com.min01.minsenchantments.network.MEnchantmentCapabilityRemovePacket;
-import com.min01.minsenchantments.network.MEnchantmentCapabilityUpdatePacket;
+import com.min01.minsenchantments.network.RemoveMEnchantmentPacket;
+import com.min01.minsenchantments.network.UpdateMEnchantmentPacket;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.capabilities.CapabilityToken;
-import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.network.PacketDistributor;
 
 public class MEnchantmentCapabilityImpl implements IMEnchantmentCapability
 {
-	public static final Capability<IMEnchantmentCapability> MENCHANTMENTS = CapabilityManager.get(new CapabilityToken<>() {});
+	private final Set<EnchantmentData> data = new HashSet<>();
+	private Entity entity;
 	
-	public final ObjectArrayList<EnchantmentData> data = new ObjectArrayList<>();
+	@Override
+	public void setEntity(Entity entity)
+	{
+		this.entity = entity;
+	}
 	
 	@Override
 	public CompoundTag serializeNBT() 
@@ -35,9 +33,7 @@ public class MEnchantmentCapabilityImpl implements IMEnchantmentCapability
 		ListTag list = new ListTag();
 		for(EnchantmentData data : this.data)
 		{
-			CompoundTag tag = new CompoundTag();
-			data.write(tag);
-			list.add(tag);
+			list.add(data.write());
 		}
 		nbt.put("EnchantmentData", list);
 		return nbt;
@@ -55,18 +51,21 @@ public class MEnchantmentCapabilityImpl implements IMEnchantmentCapability
 	}
 
 	@Override
-	public void addEnchantmentData(Entity entity, ItemStack stack, EnchantmentData data)
+	public void addEnchantmentData(EnchantmentData data)
 	{
-		this.removeEnchantmentData(entity, stack, data.instance().enchantment);
-		this.data.add(data);
-		this.sendUpdatePacket(entity, stack, data);
+		if(this.data.add(data))
+		{
+			this.sendUpdatePacket(data);
+		}
 	}
 
 	@Override
-	public void removeEnchantmentData(Entity entity, ItemStack stack, Enchantment enchantment)
+	public void removeEnchantmentData(Enchantment enchantment)
 	{
-		this.data.removeIf(t -> t.instance().enchantment.equals(enchantment));
-		this.sendRemovePacket(entity, stack, enchantment);
+		if(this.data.removeIf(t -> t.instance().enchantment.equals(enchantment)))
+		{
+			this.sendRemovePacket(enchantment);
+		}
 	}
 	
 	@Override
@@ -88,47 +87,19 @@ public class MEnchantmentCapabilityImpl implements IMEnchantmentCapability
 		return this.getEnchantmentData(enchantment) != null;
 	}
 	
-	@Override
-	public void tick(Entity entity, ItemStack stack) 
+	private void sendUpdatePacket(EnchantmentData data)
 	{
-		if(entity.tickCount <= 4)
+		if(!this.entity.level.isClientSide)
 		{
-			for(EnchantmentData data : this.data)
-			{
-				this.sendUpdatePacket(entity, stack, data);
-			}
+			MENetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this.entity), new UpdateMEnchantmentPacket(this.entity.getUUID(), data));
 		}
 	}
 	
-	public void sendRemovePacket(Entity entity, ItemStack stack, Enchantment enchantment)
+	private void sendRemovePacket(Enchantment enchantment)
 	{
-		if(!entity.level.isClientSide)
+		if(!this.entity.level.isClientSide)
 		{
-			int slot = -1;
-			if(entity instanceof Player player)
-			{
-				slot = player.getInventory().findSlotMatchingItem(stack);
-			}
-			MENetwork.sendToAll(new MEnchantmentCapabilityRemovePacket(entity.getUUID(), enchantment, slot));
+			MENetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> this.entity), new RemoveMEnchantmentPacket(this.entity.getUUID(), enchantment));
 		}
-	}
-	
-	public void sendUpdatePacket(Entity entity, ItemStack stack, EnchantmentData data)
-	{
-		if(!entity.level.isClientSide)
-		{
-			int slot = -1;
-			if(entity instanceof Player player)
-			{
-				slot = player.getInventory().findSlotMatchingItem(stack);
-			}
-			MENetwork.sendToAll(new MEnchantmentCapabilityUpdatePacket(entity.getUUID(), data, slot));
-		}
-	}
-	
-	@Override
-	public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side)
-	{
-		return MENCHANTMENTS.orEmpty(cap, LazyOptional.of(() -> this));
 	}
 }

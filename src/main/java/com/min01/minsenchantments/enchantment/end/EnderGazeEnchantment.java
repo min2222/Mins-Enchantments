@@ -78,7 +78,7 @@ public class EnderGazeEnchantment extends MEnchantment
 					Entity target = MEUtil.getEntityByUUID(projectile.level, uuid);
 					if(target != null && target.isAlive())
 					{
-						Vec3 motion = MEUtil.getVelocityTowards(projectile.position(), target.getEyePosition(), 1.0F);
+						Vec3 motion = MEUtil.getVectorToward(projectile.position(), target.getEyePosition(), 1.0F);
 						projectile.setDeltaMovement(motion);
 					}
 					else

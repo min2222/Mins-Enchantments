@@ -1,20 +1,13 @@
 package com.min01.minsenchantments.event;
 
-import com.google.common.collect.Iterables;
 import com.min01.minsenchantments.MinsEnchantments;
 import com.min01.minsenchantments.api.event.EntityAddedToWorldEvent;
 import com.min01.minsenchantments.api.event.EntityTeleportToEvent;
 import com.min01.minsenchantments.api.event.ItemAttributeModifyEvent;
 import com.min01.minsenchantments.api.event.ProjectileHitEvent;
-import com.min01.minsenchantments.capabilities.IMEnchantmentCapability;
-import com.min01.minsenchantments.capabilities.MEnchantmentCapabilityImpl;
 import com.min01.minsenchantments.util.MEUtil;
 import com.min01.tickrateapi.api.event.EntityTickEvent;
 
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.EnderManAngerEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent;
 import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
@@ -39,22 +32,7 @@ public class EventHandlerForge
 	@SubscribeEvent
 	public static void onEntityTick(EntityTickEvent event)
 	{
-		Entity entity = event.getEntity();
 		MEUtil.getMEnchantment(t -> t.onEntityTick(event));
-		Iterable<ItemStack> iterable = entity.getAllSlots();
-		if(entity instanceof Player player)
-		{
-			iterable = Iterables.concat(iterable, player.getInventory().items);
-		}
-		for(ItemStack stack : iterable)
-		{
-			if(entity instanceof LivingEntity living)
-			{
-				MEUtil.getMEnchantment(t -> t.onItemInventoryTick(living, stack));
-			}
-			IMEnchantmentCapability cap = stack.getCapability(MEnchantmentCapabilityImpl.MENCHANTMENTS).orElse(new MEnchantmentCapabilityImpl());
-			cap.tick(entity, stack);
-		}
 	}
 
 	@SubscribeEvent

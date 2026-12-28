@@ -109,9 +109,9 @@ public class TerrarianSoulBlessment extends MEnchantment
 					}
 					for(int i = 0; i < level * MEConfig.terrarianSoulAmountPerLevel.get(); i++)
 					{
-						Vec3 pos = MEUtil.randomPointAroundBox(entity.getBoundingBox(), random, width);
+						Vec3 pos = MEUtil.getRandomPositionAABB(entity.getBoundingBox(), random, width);
 						Projectile copy = (Projectile) projectile.getType().create(projectile.level);
-						Vec3 motion = MEUtil.getVelocityTowards(pos, entity.getEyePosition(), 0.5F);
+						Vec3 motion = MEUtil.getVectorToward(pos, entity.getEyePosition(), 0.5F);
 						copy.load(saved);
 						copy.setPos(pos);
 						copy.setDeltaMovement(motion);

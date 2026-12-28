@@ -1,6 +1,8 @@
 package com.min01.minsenchantments.util;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -9,7 +11,10 @@ import com.min01.minsenchantments.api.IMEnchantment;
 import com.min01.minsenchantments.api.context.CooldownContext;
 import com.min01.minsenchantments.api.context.SummonContext;
 import com.min01.minsenchantments.capabilities.IMEnchantmentCapability;
+import com.min01.minsenchantments.capabilities.IMEnchantmentItemCapability;
+import com.min01.minsenchantments.capabilities.MECapabilities;
 import com.min01.minsenchantments.capabilities.MEnchantmentCapabilityImpl;
+import com.min01.minsenchantments.capabilities.MEnchantmentItemCapabilityImpl;
 import com.min01.minsenchantments.mixin.LevelInvoker;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -19,6 +24,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -32,10 +38,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.LogicalSidedProvider;
 import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public class MEUtil 
 {
+	public static final Set<IMEnchantment> MENCHANTMENTS = new HashSet<>();
+	
 	public static void getClientLevel(Consumer<Level> consumer)
 	{
 		LogicalSidedProvider.CLIENTWORLD.get(LogicalSide.CLIENT).filter(ClientLevel.class::isInstance).ifPresent(level -> 
@@ -57,93 +64,76 @@ public class MEUtil
 	
 	public static void getMEnchantment(Consumer<IMEnchantment> consumer)
 	{
-		for(Enchantment t : ForgeRegistries.ENCHANTMENTS)
+		for(IMEnchantment enchantment : MENCHANTMENTS)
 		{
-			if(!(t instanceof IMEnchantment enchantment))
-			{
-				continue;
-			}
 			consumer.accept(enchantment);
 		}
 	}
 	
-	public static void addEnchantmentData(Entity entity, ItemStack stack, Enchantment enchantment)
-	{
-		addEnchantmentData(entity, stack, stack.getEnchantmentLevel(enchantment), new CompoundTag(), enchantment);
-	}
-	
-	public static void addEnchantmentData(Entity entity, int level, CompoundTag tag, Enchantment enchantment)
-	{
-		addEnchantmentData(entity, ItemStack.EMPTY, level, tag, enchantment);
-	}
-	
-	public static void addEnchantmentData(Entity entity, ItemStack stack, int level, CompoundTag tag, Enchantment enchantment)
+	public static void addEnchantmentData(Entity entity, Enchantment enchantment, CompoundTag tag, int level)
 	{
 		EnchantmentInstance instance = new EnchantmentInstance(enchantment, level);
-		boolean flag = !hasEnchantmentData(entity, enchantment);
-		//non-living entities can't have enchantment data on stack
-		//if input entity is non-living entity, we must check data from entity itself;
-		if(entity instanceof LivingEntity && !stack.isEmpty())
-		{
-			flag = !hasEnchantmentData(stack, enchantment);
-		}
-		if(flag)
-		{
-			addEnchantmentData(entity, stack, new EnchantmentData(instance, tag));
-		}
+		addEnchantmentData(entity, new EnchantmentData(instance, tag));
 	}
 	
-	public static void addEnchantmentData(Entity entity, ItemStack stack, EnchantmentData data)
+	public static void addEnchantmentData(Entity entity, EnchantmentData data)
 	{
-		IMEnchantmentCapability cap = entity.getCapability(MEnchantmentCapabilityImpl.MENCHANTMENTS).orElse(new MEnchantmentCapabilityImpl());
-		//non-living entities can't have enchantment data on stack
-		//if input entity is non-living entity, we must add data to entity itself;
-		if(entity instanceof LivingEntity && !stack.isEmpty())
+		entity.getCapability(MECapabilities.MENCHANTMENT).ifPresent(cap ->
 		{
-			cap = stack.getCapability(MEnchantmentCapabilityImpl.MENCHANTMENTS).orElse(new MEnchantmentCapabilityImpl());
-		}
-		cap.addEnchantmentData(entity, stack, data);
+			cap.addEnchantmentData(data);
+		});
 	}
 	
 	public static void removeEnchantmentData(Entity entity, Enchantment enchantment)
 	{
-		removeEnchantmentData(entity, ItemStack.EMPTY, enchantment);
-	}
-	
-	public static void removeEnchantmentData(Entity entity, ItemStack stack, Enchantment enchantment)
-	{
-		IMEnchantmentCapability cap = entity.getCapability(MEnchantmentCapabilityImpl.MENCHANTMENTS).orElse(new MEnchantmentCapabilityImpl());
-		//non-living entities can't have enchantment data on stack
-		//if input entity is non-living entity, we must remove data from entity itself;
-		if(entity instanceof LivingEntity && !stack.isEmpty())
+		entity.getCapability(MECapabilities.MENCHANTMENT).ifPresent(cap ->
 		{
-			cap = stack.getCapability(MEnchantmentCapabilityImpl.MENCHANTMENTS).orElse(new MEnchantmentCapabilityImpl());
-		}
-		cap.removeEnchantmentData(entity, stack, enchantment);
+			cap.removeEnchantmentData(enchantment);
+		});
 	}
 	
 	public static EnchantmentData getEnchantmentData(Entity entity, Enchantment enchantment)
 	{
-		IMEnchantmentCapability cap = entity.getCapability(MEnchantmentCapabilityImpl.MENCHANTMENTS).orElse(new MEnchantmentCapabilityImpl());
-		return cap.getEnchantmentData(enchantment);
-	}
-	
-	public static EnchantmentData getEnchantmentData(ItemStack stack, Enchantment enchantment)
-	{
-		IMEnchantmentCapability cap = stack.getCapability(MEnchantmentCapabilityImpl.MENCHANTMENTS).orElse(new MEnchantmentCapabilityImpl());
+		IMEnchantmentCapability cap = entity.getCapability(MECapabilities.MENCHANTMENT).orElse(new MEnchantmentCapabilityImpl());
 		return cap.getEnchantmentData(enchantment);
 	}
 	
 	public static boolean hasEnchantmentData(Entity entity, Enchantment enchantment)
 	{
-		IMEnchantmentCapability cap = entity.getCapability(MEnchantmentCapabilityImpl.MENCHANTMENTS).orElse(new MEnchantmentCapabilityImpl());
-		return cap.hasEnchantmentData(enchantment);
+		return entity.getCapability(MECapabilities.MENCHANTMENT).map(t -> t.hasEnchantmentData(enchantment)).orElse(false);
+	}
+	
+	public static void addEnchantmentData(Entity entity, ItemStack stack, Enchantment enchantment, CompoundTag tag, int level)
+	{
+		EnchantmentInstance instance = new EnchantmentInstance(enchantment, level);
+		addEnchantmentData(entity, stack, new EnchantmentData(instance, tag));
+	}
+	
+	public static void addEnchantmentData(Entity entity, ItemStack stack, EnchantmentData data)
+	{
+		stack.getCapability(MECapabilities.MENCHANTMENT_ITEM).ifPresent(cap ->
+		{
+			cap.addEnchantmentData(entity, data);
+		});
+	}
+	
+	public static void removeEnchantmentData(Entity entity, ItemStack stack, Enchantment enchantment)
+	{
+		stack.getCapability(MECapabilities.MENCHANTMENT_ITEM).ifPresent(cap ->
+		{
+			cap.removeEnchantmentData(entity, enchantment);
+		});
+	}
+	
+	public static EnchantmentData getEnchantmentData(ItemStack stack, Enchantment enchantment)
+	{
+		IMEnchantmentItemCapability cap = stack.getCapability(MECapabilities.MENCHANTMENT_ITEM).orElse(new MEnchantmentItemCapabilityImpl());
+		return cap.getEnchantmentData(enchantment);
 	}
 	
 	public static boolean hasEnchantmentData(ItemStack stack, Enchantment enchantment)
 	{
-		IMEnchantmentCapability cap = stack.getCapability(MEnchantmentCapabilityImpl.MENCHANTMENTS).orElse(new MEnchantmentCapabilityImpl());
-		return cap.hasEnchantmentData(enchantment);
+		return stack.getCapability(MECapabilities.MENCHANTMENT_ITEM).map(t -> t.hasEnchantmentData(enchantment)).orElse(false);
 	}
 	
 	public static void pushContext(ItemStack stack)
@@ -154,8 +144,28 @@ public class MEUtil
 	
 	public static void popContext()
 	{
-		CooldownContext.pop();
-		SummonContext.pop();
+		CooldownContext.poll();
+		SummonContext.poll();
+	}
+	
+	public static int getSlot(Entity entity, ItemStack stack)
+	{
+		if(entity instanceof Player player)
+		{
+			Inventory inventory = player.getInventory();
+			return inventory.findSlotMatchingItem(stack);
+		}
+		return 0;
+	}
+	
+	public static ItemStack getItemStack(LivingEntity entity, ItemStack stack, int slotIndex)
+	{
+		if(entity instanceof Player player)
+		{
+			return player.getSlot(slotIndex).get();
+		}
+		EquipmentSlot slot = LivingEntity.getEquipmentSlotForItem(stack);
+	    return entity.getItemBySlot(slot);
 	}
 	
 	public static boolean canHitEntity(Entity target, Projectile projectile)
@@ -198,29 +208,29 @@ public class MEUtil
 	}
 	
 	//copied from ExperienceOrb;
-	public static int repairPlayerItems(Player pPlayer, int pRepairAmount, int value) 
+	public static int repairPlayerItems(Player player, int repairAmount, int value) 
 	{
-		Map.Entry<EquipmentSlot, ItemStack> entry = EnchantmentHelper.getRandomItemWith(Enchantments.MENDING, pPlayer, ItemStack::isDamaged);
+		Map.Entry<EquipmentSlot, ItemStack> entry = EnchantmentHelper.getRandomItemWith(Enchantments.MENDING, player, ItemStack::isDamaged);
 		if(entry != null) 
 		{
-			ItemStack itemstack = entry.getValue();
-			int i = Math.min((int) (value * itemstack.getXpRepairRatio()), itemstack.getDamageValue());
-			itemstack.setDamageValue(itemstack.getDamageValue() - i);
-			int j = pRepairAmount - durabilityToXp(i);
-			return j > 0 ? repairPlayerItems(pPlayer, j, value) : 0;
+			ItemStack itemStack = entry.getValue();
+			int i = Math.min((int) (value * itemStack.getXpRepairRatio()), itemStack.getDamageValue());
+			itemStack.setDamageValue(itemStack.getDamageValue() - i);
+			int j = repairAmount - durabilityToXp(i);
+			return j > 0 ? repairPlayerItems(player, j, value) : 0;
 		}
 		else
 		{
-			return pRepairAmount;
+			return repairAmount;
 		}
 	}
 	
-	public static int durabilityToXp(int pDurability) 
+	public static int durabilityToXp(int durability) 
 	{
-		return pDurability / 2;
+		return durability / 2;
 	}
 	
-	public static Vec3 randomPointAroundBox(AABB box, RandomSource rand, float radius) 
+	public static Vec3 getRandomPositionAABB(AABB box, RandomSource rand, double radius) 
 	{
 		double x = Mth.lerp(rand.nextDouble(), box.minX, box.maxX) + (rand.nextDouble() - 0.5) * radius;
 		double y = Mth.lerp(rand.nextDouble(), box.minY, box.maxY) + (rand.nextDouble() - 0.5) * radius;
@@ -228,7 +238,7 @@ public class MEUtil
 		return new Vec3(x, y, z);
 	}
 	
-	public static Vec3 getVelocityTowards(Vec3 from, Vec3 to, float speed)
+	public static Vec3 getVectorToward(Vec3 from, Vec3 to, float speed)
 	{
 		Vec3 motion = to.subtract(from).normalize();
 		return motion.scale(speed);

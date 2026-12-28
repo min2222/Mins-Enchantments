@@ -87,7 +87,7 @@ public class TimeBreakBlessment extends MEnchantment
 				{
 					CompoundTag tag = new CompoundTag();
 					tag.putInt(MEnchantmentNbtTagKeys.TIME_BREAK_DURATION, level * MEConfig.timeBreakDurationPerLevel.get());
-					MEUtil.addEnchantmentData(living, level, tag, this);
+					MEUtil.addEnchantmentData(living, this, tag, level);
 				}
 			}
 		}

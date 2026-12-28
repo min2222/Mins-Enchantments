@@ -1,9 +1,8 @@
 package com.min01.minsenchantments.api.context;
 
-import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.NoSuchElementException;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentLinkedDeque;
 
 import com.min01.minsenchantments.enchantment.MEnchantments;
 
@@ -11,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 
 public class CooldownContext
 {
-	public static final Deque<ItemStack> STACK = new ArrayDeque<>();
+	public static final Deque<ItemStack> STACK = new ConcurrentLinkedDeque<>();
 
     public static void push(ItemStack stack)
     {
@@ -37,19 +36,11 @@ public class CooldownContext
         return Optional.empty();
     }
 
-    public static void pop()
+    public static void poll()
     {
-    	//it sometimes throw java.util.NoSuchElementException;
-    	try
+    	if(!STACK.isEmpty())
     	{
-            if(!STACK.isEmpty())
-            {
-                STACK.pop();
-            }
-    	}
-    	catch(NoSuchElementException e)
-    	{
-    		e.printStackTrace();
+    		STACK.poll();
     	}
     }
 }

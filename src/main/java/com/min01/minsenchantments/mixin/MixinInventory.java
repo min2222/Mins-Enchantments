@@ -20,6 +20,7 @@ public class MixinInventory
 	{
 		MEUtil.pushContext(instance);
 		original.call(instance, level, player, slotIndex, selectedIndex);
+		MEUtil.getMEnchantment(t -> t.onItemInventoryTick(player, instance));
 		MEUtil.popContext();
 	}
 }

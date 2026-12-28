@@ -10,11 +10,9 @@ import com.min01.minsenchantments.api.EnchantmentData;
 import com.min01.minsenchantments.api.IMEnchantment;
 import com.min01.minsenchantments.api.context.CooldownContext;
 import com.min01.minsenchantments.api.context.SummonContext;
-import com.min01.minsenchantments.capabilities.IMEnchantmentCapability;
-import com.min01.minsenchantments.capabilities.IMEnchantmentItemCapability;
 import com.min01.minsenchantments.capabilities.MECapabilities;
-import com.min01.minsenchantments.capabilities.MEnchantmentCapabilityImpl;
-import com.min01.minsenchantments.capabilities.MEnchantmentItemCapabilityImpl;
+import com.min01.minsenchantments.capabilities.MEnchantmentCapability;
+import com.min01.minsenchantments.capabilities.MEnchantmentItemCapability;
 import com.min01.minsenchantments.mixin.LevelInvoker;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -94,7 +92,7 @@ public class MEUtil
 	
 	public static EnchantmentData getEnchantmentData(Entity entity, Enchantment enchantment)
 	{
-		IMEnchantmentCapability cap = entity.getCapability(MECapabilities.MENCHANTMENT).orElse(new MEnchantmentCapabilityImpl());
+		MEnchantmentCapability cap = entity.getCapability(MECapabilities.MENCHANTMENT).orElse(new MEnchantmentCapability());
 		return cap.getEnchantmentData(enchantment);
 	}
 	
@@ -127,7 +125,7 @@ public class MEUtil
 	
 	public static EnchantmentData getEnchantmentData(ItemStack stack, Enchantment enchantment)
 	{
-		IMEnchantmentItemCapability cap = stack.getCapability(MECapabilities.MENCHANTMENT_ITEM).orElse(new MEnchantmentItemCapabilityImpl());
+		MEnchantmentItemCapability cap = stack.getCapability(MECapabilities.MENCHANTMENT_ITEM).orElse(new MEnchantmentItemCapability());
 		return cap.getEnchantmentData(enchantment);
 	}
 	

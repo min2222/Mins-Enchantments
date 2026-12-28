@@ -17,18 +17,18 @@ import net.minecraftforge.event.AttachCapabilitiesEvent;
 
 public class MECapabilities
 {
-	public static final Capability<IMEnchantmentItemCapability> MENCHANTMENT_ITEM = CapabilityManager.get(new CapabilityToken<>() {});
-	public static final Capability<IMEnchantmentCapability> MENCHANTMENT = CapabilityManager.get(new CapabilityToken<>() {});
+	public static final Capability<MEnchantmentItemCapability> MENCHANTMENT_ITEM = CapabilityManager.get(new CapabilityToken<>() {});
+	public static final Capability<MEnchantmentCapability> MENCHANTMENT = CapabilityManager.get(new CapabilityToken<>() {});
 	
 	public static void onAttachItemStackCapabilities(AttachCapabilitiesEvent<ItemStack> event)
 	{
-		event.addCapability(IMEnchantmentItemCapability.ID, new ICapabilitySerializable<CompoundTag>()
+		event.addCapability(MEnchantmentItemCapability.ID, new ICapabilitySerializable<CompoundTag>()
 		{
-			private final LazyOptional<IMEnchantmentItemCapability> inst = LazyOptional.of(() ->
+			private final LazyOptional<MEnchantmentItemCapability> inst = LazyOptional.of(() ->
 			{
-				MEnchantmentItemCapabilityImpl impl = new MEnchantmentItemCapabilityImpl();
-				impl.setItemStack(event.getObject());
-				return impl;
+				MEnchantmentItemCapability cap = new MEnchantmentItemCapability();
+				cap.setItemStack(event.getObject());
+				return cap;
 			});
 
 			@NotNull
@@ -54,13 +54,13 @@ public class MECapabilities
 	
 	public static void onAttachEntityCapabilities(AttachCapabilitiesEvent<Entity> event)
 	{
-		event.addCapability(IMEnchantmentCapability.ID, new ICapabilitySerializable<CompoundTag>()
+		event.addCapability(MEnchantmentCapability.ID, new ICapabilitySerializable<CompoundTag>()
 		{
-			private final LazyOptional<IMEnchantmentCapability> inst = LazyOptional.of(() ->
+			private final LazyOptional<MEnchantmentCapability> inst = LazyOptional.of(() ->
 			{
-				MEnchantmentCapabilityImpl impl = new MEnchantmentCapabilityImpl();
-				impl.setEntity(event.getObject());
-				return impl;
+				MEnchantmentCapability cap = new MEnchantmentCapability();
+				cap.setEntity(event.getObject());
+				return cap;
 			});
 
 			@NotNull

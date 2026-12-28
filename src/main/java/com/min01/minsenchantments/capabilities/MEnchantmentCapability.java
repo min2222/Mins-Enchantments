@@ -3,6 +3,7 @@ package com.min01.minsenchantments.capabilities;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.min01.minsenchantments.MinsEnchantments;
 import com.min01.minsenchantments.api.EnchantmentData;
 import com.min01.minsenchantments.network.MENetwork;
 import com.min01.minsenchantments.network.RemoveMEnchantmentPacket;
@@ -11,20 +12,20 @@ import com.min01.minsenchantments.network.UpdateMEnchantmentPacket;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraftforge.common.capabilities.AutoRegisterCapability;
+import net.minecraftforge.common.util.INBTSerializable;
 import net.minecraftforge.network.PacketDistributor;
 
-public class MEnchantmentCapabilityImpl implements IMEnchantmentCapability
+@AutoRegisterCapability
+public class MEnchantmentCapability implements INBTSerializable<CompoundTag>
 {
+	public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(MinsEnchantments.MODID, "menchantment");
+	
 	private final Set<EnchantmentData> data = new HashSet<>();
 	private Entity entity;
-	
-	@Override
-	public void setEntity(Entity entity)
-	{
-		this.entity = entity;
-	}
 	
 	@Override
 	public CompoundTag serializeNBT() 
@@ -49,8 +50,12 @@ public class MEnchantmentCapabilityImpl implements IMEnchantmentCapability
 			this.data.add(EnchantmentData.read(tag));
 		}
 	}
+	
+	public void setEntity(Entity entity)
+	{
+		this.entity = entity;
+	}
 
-	@Override
 	public void addEnchantmentData(EnchantmentData data)
 	{
 		if(this.data.add(data))
@@ -59,7 +64,6 @@ public class MEnchantmentCapabilityImpl implements IMEnchantmentCapability
 		}
 	}
 
-	@Override
 	public void removeEnchantmentData(Enchantment enchantment)
 	{
 		if(this.data.removeIf(t -> t.instance().enchantment.equals(enchantment)))
@@ -68,7 +72,6 @@ public class MEnchantmentCapabilityImpl implements IMEnchantmentCapability
 		}
 	}
 	
-	@Override
 	public EnchantmentData getEnchantmentData(Enchantment enchantment)
 	{
 		for(EnchantmentData data : this.data)
@@ -81,7 +84,6 @@ public class MEnchantmentCapabilityImpl implements IMEnchantmentCapability
 		return null;
 	}
 	
-	@Override
 	public boolean hasEnchantmentData(Enchantment enchantment)
 	{
 		return this.getEnchantmentData(enchantment) != null;

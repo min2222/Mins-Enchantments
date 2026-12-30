@@ -2,6 +2,7 @@ package com.min01.minsenchantments.util;
 
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -11,7 +12,6 @@ import com.min01.minsenchantments.api.IMEnchantment;
 import com.min01.minsenchantments.api.context.CooldownContext;
 import com.min01.minsenchantments.api.context.SummonContext;
 import com.min01.minsenchantments.capabilities.MECapabilities;
-import com.min01.minsenchantments.capabilities.MEnchantmentCapability;
 import com.min01.minsenchantments.capabilities.MEnchantmentItemCapability;
 import com.min01.minsenchantments.mixin.LevelInvoker;
 
@@ -92,8 +92,13 @@ public class MEUtil
 	
 	public static EnchantmentData getEnchantmentData(Entity entity, Enchantment enchantment)
 	{
-		MEnchantmentCapability cap = entity.getCapability(MECapabilities.MENCHANTMENT).orElse(new MEnchantmentCapability());
-		return cap.getEnchantmentData(enchantment);
+		Optional<MEnchantmentItemCapability> optional = entity.getCapability(MECapabilities.MENCHANTMENT_ITEM).resolve();
+    	if(optional.isPresent())
+    	{
+    		MEnchantmentItemCapability cap = optional.get();
+    		return cap.getEnchantmentData(enchantment);
+    	}
+		return null;
 	}
 	
 	public static boolean hasEnchantmentData(Entity entity, Enchantment enchantment)
@@ -125,8 +130,13 @@ public class MEUtil
 	
 	public static EnchantmentData getEnchantmentData(ItemStack stack, Enchantment enchantment)
 	{
-		MEnchantmentItemCapability cap = stack.getCapability(MECapabilities.MENCHANTMENT_ITEM).orElse(new MEnchantmentItemCapability());
-		return cap.getEnchantmentData(enchantment);
+		Optional<MEnchantmentItemCapability> optional = stack.getCapability(MECapabilities.MENCHANTMENT_ITEM).resolve();
+    	if(optional.isPresent())
+    	{
+    		MEnchantmentItemCapability cap = optional.get();
+    		return cap.getEnchantmentData(enchantment);
+    	}
+		return null;
 	}
 	
 	public static boolean hasEnchantmentData(ItemStack stack, Enchantment enchantment)

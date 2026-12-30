@@ -96,15 +96,9 @@ public class TerrarianSoulBlessment extends MEnchantment
 					for(String key : saved.getAllKeys())
 					{
 						Tag itemTag = saved.get(key);
-						if(itemTag instanceof CompoundTag compoundTag && compoundTag.contains("tag", 10))
+						if(itemTag instanceof CompoundTag compoundTag && compoundTag.contains("tag", Tag.TAG_COMPOUND))
 						{
-							//we might need to check if this tag is real item stack tag, in case if other mod is using "tag" key for other objects;
-							//but i'm not sure;
-							if(compoundTag.contains("tag", 10))
-							{
-								CompoundTag itemCompoundTag = compoundTag.getCompound("tag");
-								itemCompoundTag.putBoolean(MEnchantmentNbtTagKeys.TERRARIAN_SOUL_SUMMONED, true);
-							}
+							compoundTag.getCompound("tag").putBoolean(MEnchantmentNbtTagKeys.TERRARIAN_SOUL_SUMMONED, true);
 						}
 					}
 					for(int i = 0; i < level * MEConfig.terrarianSoulAmountPerLevel.get(); i++)
